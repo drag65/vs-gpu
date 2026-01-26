@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-interface AppState {
+export interface AppState {
   activeTool: string;
   setActiveTool: (tool: string) => void;
   imageIds: string[];

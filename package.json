@@ -1,7 +1,7 @@
 {
-  "name": "mimics-clone",
+  "name": "kg-segmenter",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "main": "dist-electron/main.js",
   "scripts": {
@@ -25,8 +25,8 @@
     "zustand": "^5.0.10"
   },
   "build": {
-    "appId": "com.mimicsclone.app",
-    "productName": "MimicsClone",
+    "appId": "com.kgsegmenter.app",
+    "productName": "KG Segmenter",
     "directories": {
       "output": "release"
     },

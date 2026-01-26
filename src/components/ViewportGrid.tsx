@@ -132,7 +132,9 @@ export const ViewportGrid: React.FC = () => {
             // or iterating manually
             for (const viewportId of viewportIds) {
                 const viewport = renderingEngine.getViewport(viewportId);
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 if (viewport && (viewport as any).setVolumes) {
+                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                      await (viewport as any).setVolumes([{ volumeId }]);
                 }
             }

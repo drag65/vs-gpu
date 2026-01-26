@@ -24,6 +24,7 @@ export async function initCornerstone() {
   await csInit();
   await csToolsInit();
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   volumeLoader.registerVolumeLoader('cornerstoneStreamingImageVolume', cornerstoneStreamingImageVolumeLoader as any);
 
   metaData.addProvider(

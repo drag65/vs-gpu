@@ -12,7 +12,9 @@ export const Toolbar: React.FC = () => {
   const setImageIds = useStore(state => state.setImageIds);
 
   const handleOpen = async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     if ((window as any).electronAPI) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const paths = await (window as any).electronAPI.openDirectory();
       if (paths && paths.length > 0) {
         const imageIds = paths.map((p: string) => `wadouri:${p}`);

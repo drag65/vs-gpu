@@ -2,13 +2,16 @@ import {
   segmentation,
   Enums as csToolsEnums,
 } from '@cornerstonejs/tools';
-import { volumeLoader, cache } from '@cornerstonejs/core';
+import { volumeLoader } from '@cornerstonejs/core';
 import type { Types } from '@cornerstonejs/core';
+import { useStore } from './store';
 
 export async function createSegmentationForVolume(volumeId: string) {
   const segmentationId = `SEGMENTATION_${volumeId}`;
 
   // Create a segmentation volume derived from the source volume
+  // This operation is generally fast but we should ensure no duplicate segmentation is created if called twice
+  // though volumeLoader usually handles caching.
   await volumeLoader.createAndCacheDerivedVolume(volumeId, {
     volumeId: segmentationId,
   });
@@ -42,13 +45,17 @@ export async function addSegmentationToToolGroup(toolGroupId: string, segmentati
 }
 
 export async function applyThreshold(min: number, max: number) {
-  // Get active volume
-  // In a real scenario we'd track this. For now, assume the first cached volume is our target.
-  const volumeIds = cache.getVolumes().map(v => v.volumeId);
-  const volumeId = volumeIds.find(id => !id.startsWith('SEGMENTATION'));
-  if (!volumeId) return;
+  try {
+    // Get active volume from store
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const volumeId = (useStore.getState() as any).activeVolumeId;
 
-  const segmentationId = `SEGMENTATION_${volumeId}`;
+    if (!volumeId) {
+        console.warn("Threshold action skipped: No active volume loaded.");
+        return;
+    }
+
+    const segmentationId = `SEGMENTATION_${volumeId}`;
 
   // Cast to specific type if needed, or use any. ImageVolume interface in 4.x has getScalarData on implementation but maybe not in type def if mismatch.
   // Using any to bypass TS error for now as we know it works at runtime for CPU volumes
@@ -58,7 +65,9 @@ export async function applyThreshold(min: number, max: number) {
   if (!volume || !segVolume) return;
 
   // Use 'any' to access scalar data if types are restrictive
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const scalarData = (volume as any).getScalarData();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const segData = (segVolume as any).getScalarData();
 
   // Simple thresholding
@@ -76,4 +85,7 @@ export async function applyThreshold(min: number, max: number) {
 
   // Trigger update
   segmentation.triggerSegmentationEvents.triggerSegmentationDataModified(segmentationId);
+  } catch (e) {
+      console.error("Error in applyThreshold:", e);
+  }
 }

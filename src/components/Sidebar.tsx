@@ -11,8 +11,7 @@ export const Sidebar: React.FC = () => {
   const handleToggle = (id: string, visible: boolean) => {
       toggleMaskVisibility(id);
       // Toggle visibility in Cornerstone
-      // Using 'any' to bypass TS check if type definition is outdated
-      // Function appears to be setSegmentationRepresentationVisibility in this version based on grep
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (segmentation.config.visibility as any).setSegmentationRepresentationVisibility(undefined, { segmentationId: id }, !visible);
   };
 
