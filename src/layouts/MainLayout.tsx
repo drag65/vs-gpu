@@ -2,7 +2,7 @@ import React from 'react';
 import { Sidebar } from '../components/Sidebar';
 import { Toolbar } from '../components/Toolbar';
 import { ViewportGrid } from '../components/ViewportGrid';
-import { Settings, Info } from 'lucide-react';
+import { RightPanel } from '../components/RightPanel';
 
 export const MainLayout: React.FC = () => {
   return (
@@ -13,16 +13,7 @@ export const MainLayout: React.FC = () => {
         <main className="flex-1 flex flex-col min-w-0 bg-black relative">
            <ViewportGrid />
         </main>
-
-        {/* Right Toolbar / Properties Stub */}
-        <div className="w-12 bg-slate-900 border-l border-slate-800 flex flex-col items-center py-2 gap-4 z-20">
-             <button className="p-2 text-slate-500 hover:text-slate-300 hover:bg-slate-800 rounded">
-                <Settings size={20} />
-             </button>
-             <button className="p-2 text-slate-500 hover:text-slate-300 hover:bg-slate-800 rounded">
-                <Info size={20} />
-             </button>
-        </div>
+        <RightPanel />
       </div>
     </div>
   );

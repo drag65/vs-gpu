@@ -3,6 +3,7 @@ import { RenderingEngine, Enums, volumeLoader, getRenderingEngine } from '@corne
 import { ToolGroupManager, WindowLevelTool, PanTool, ZoomTool, StackScrollTool, TrackballRotateTool, BrushTool, Enums as csToolsEnums } from '@cornerstonejs/tools';
 import { initCornerstone } from '../utils/cornerstone';
 import { useStore } from '../utils/store';
+import { createSegmentationForVolume, addSegmentationToToolGroup } from '../utils/segmentation';
 
 const renderingEngineId = 'mimicsRenderingEngine';
 const toolGroupId = 'defaultToolGroup';
@@ -115,6 +116,14 @@ export const ViewportGrid: React.FC = () => {
         });
 
         volume.load();
+
+        // Create Segmentation
+        const segmentationId = await createSegmentationForVolume(volumeId);
+        await addSegmentationToToolGroup(toolGroupId, segmentationId);
+        await addSegmentationToToolGroup(toolGroup3DId, segmentationId);
+
+        // Update Store
+        useStore.getState().addMask({ id: segmentationId, name: 'Mask 1' });
 
         const renderingEngine = getRenderingEngine(renderingEngineId);
         if (renderingEngine) {
