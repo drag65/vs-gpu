@@ -3,6 +3,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt
 from src.utils.segmentation import SegmentationTools
+from src.ui.workers import RegionGrowingWorker
 import vtk
 
 class SegmentationPanel(QWidget):
@@ -106,11 +107,35 @@ class SegmentationPanel(QWidget):
             # We should convert seed_point (which is likely XYZ) to IJK.
             ijk = self.main_window.world_to_image_coords(self.seed_point)
 
-            mask = SegmentationTools.region_growing(
+            # Disable UI
+            self.set_ui_enabled(False)
+            self.lbl_seed.setText(self.lbl_seed.text() + " (Processing...)")
+
+            self.worker = RegionGrowingWorker(
                 self.main_window.dicom_handler.image_data, ijk, lower, upper
             )
-            self.current_mask = mask
-            self.visualize_mask(mask)
+            self.worker.finished.connect(self.on_region_growing_finished)
+            self.worker.error.connect(self.on_region_growing_error)
+            self.worker.start()
+
+    def on_region_growing_finished(self, mask):
+        self.current_mask = mask
+        self.visualize_mask(mask)
+        self.set_ui_enabled(True)
+        # Restore seed label text
+        point = self.seed_point
+        self.lbl_seed.setText(f"Seed: ({point[0]:.1f}, {point[1]:.1f}, {point[2]:.1f})")
+        self.worker = None
+
+    def on_region_growing_error(self, error_msg):
+        print(f"Region growing error: {error_msg}")
+        self.set_ui_enabled(True)
+        point = self.seed_point
+        self.lbl_seed.setText(f"Seed: ({point[0]:.1f}, {point[1]:.1f}, {point[2]:.1f}) (Error)")
+        self.worker = None
+
+    def set_ui_enabled(self, enabled):
+        self.setEnabled(enabled)
 
     def update_threshold_labels(self):
         self.lbl_lower.setText(f"Lower: {self.slider_lower.value()}")
