@@ -130,16 +130,20 @@ class MainWindow(QMainWindow):
     def toggle_distance_tool(self, checked):
         if checked:
             # Enable Distance Widget on the 2D viewers
-            # vtkDistanceWidget typically requires a specific interactor style or just the interactor
-            # We will instantiate it for the axial view for demonstration
-            if not hasattr(self, 'distance_widget'):
-                self.distance_widget = vtk.vtkDistanceWidget()
-                self.distance_widget.SetInteractor(self.vtkWidget_axial.GetRenderWindow().GetInteractor())
-                self.distance_widget.CreateDefaultRepresentation()
-            self.distance_widget.On()
+            if not hasattr(self, 'distance_widgets'):
+                self.distance_widgets = []
+                for viewer in self.viewers:
+                    dw = vtk.vtkDistanceWidget()
+                    dw.SetInteractor(viewer.GetRenderWindow().GetInteractor())
+                    dw.CreateDefaultRepresentation()
+                    self.distance_widgets.append(dw)
+
+            for dw in self.distance_widgets:
+                dw.On()
         else:
-            if hasattr(self, 'distance_widget'):
-                self.distance_widget.Off()
+            if hasattr(self, 'distance_widgets'):
+                for dw in self.distance_widgets:
+                    dw.Off()
 
     def set_seed_picking_mode(self, enabled):
         self.seed_picking_enabled = enabled
