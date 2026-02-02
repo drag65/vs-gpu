@@ -95,13 +95,6 @@ class SegmentationPanel(QWidget):
             lower = self.slider_lower.value()
             upper = self.slider_upper.value()
 
-            # Need to convert world coordinates to image indices
-            # For simplicity, we assume strict alignment or do the conversion in MainWindow
-            # Ideally, SegmentationTools.region_growing takes image indices
-
-            # We will ask MainWindow to convert or handle the logic
-            # Here we just pass the world point and let the logic handle it
-
             # Actually, vtkImageThresholdConnectivity works on image data, so it needs IJK.
             # We should convert seed_point (which is likely XYZ) to IJK.
             ijk = self.main_window.world_to_image_coords(self.seed_point)

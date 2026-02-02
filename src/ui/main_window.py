@@ -176,15 +176,13 @@ class MainWindow(QMainWindow):
         if not self.dicom_handler.image_data:
             return (0, 0, 0)
 
-        # Transform world to image space
-        # Simple method: (pos - origin) / spacing
-        origin = self.dicom_handler.image_data.GetOrigin()
-        spacing = self.dicom_handler.image_data.GetSpacing()
+        # Transform world to image space using VTK's method to handle orientation
+        ijk_continuous = [0.0, 0.0, 0.0]
+        self.dicom_handler.image_data.TransformPhysicalPointToContinuousIndex(world_pos, ijk_continuous)
 
-        ijk = [0, 0, 0]
-        for i in range(3):
-            ijk[i] = int(round((world_pos[i] - origin[i]) / spacing[i]))
-        return ijk
+        # Round to nearest integer indices
+        ijk = [int(round(x)) for x in ijk_continuous]
+        return tuple(ijk)
 
     def create_dock_widgets(self):
         self.seg_dock = QDockWidget("Segmentation", self)
