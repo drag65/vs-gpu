@@ -7,6 +7,7 @@ from vtk.qt.QVTKRenderWindowInteractor import QVTKRenderWindowInteractor
 import vtk
 from src.utils.dicom_handler import DICOMHandler
 from src.ui.segmentation_panel import SegmentationPanel
+from src.utils.mesh_processing import MeshGenerator
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -277,30 +278,20 @@ class MainWindow(QMainWindow):
         # Similar to show_mask_3d but maybe we want to keep it separate or process it further
         # This function generates a high-quality mesh from the mask
         print("Generating 3D mesh...")
-        mc = vtk.vtkDiscreteMarchingCubes()
-        mc.SetInputData(mask)
-        mc.SetValue(0, 1)
-        mc.Update()
 
-        # Smooth the mesh
-        smoother = vtk.vtkWindowedSincPolyDataFilter()
-        smoother.SetInputConnection(mc.GetOutputPort())
-        smoother.SetNumberOfIterations(15)
-        smoother.BoundarySmoothingOff()
-        smoother.FeatureEdgeSmoothingOff()
-        smoother.SetFeatureAngle(120.0)
-        smoother.SetPassBand(0.001)
-        smoother.NonManifoldSmoothingOn()
-        smoother.NormalizeCoordinatesOn()
-        smoother.Update()
+        try:
+            poly_data = MeshGenerator.generate_mesh(mask)
 
-        mapper = vtk.vtkPolyDataMapper()
-        mapper.SetInputConnection(smoother.GetOutputPort())
-        mapper.ScalarVisibilityOff()
+            mapper = vtk.vtkPolyDataMapper()
+            mapper.SetInputData(poly_data)
+            mapper.ScalarVisibilityOff()
 
-        actor = vtk.vtkActor()
-        actor.SetMapper(mapper)
-        actor.GetProperty().SetColor(0.0, 1.0, 0.0) # Green
+            actor = vtk.vtkActor()
+            actor.SetMapper(mapper)
+            actor.GetProperty().SetColor(0.0, 1.0, 0.0) # Green
 
-        self.renderer_3d.AddActor(actor)
-        self.vtkWidget_3d.GetRenderWindow().Render()
+            self.renderer_3d.AddActor(actor)
+            self.vtkWidget_3d.GetRenderWindow().Render()
+            print("Mesh generated and added to scene.")
+        except Exception as e:
+            print(f"Error generating mesh: {e}")
