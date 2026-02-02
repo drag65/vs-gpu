@@ -20,6 +20,9 @@ class MainWindow(QMainWindow):
         # Viewers
         self.viewers = []
 
+        # Reusable picker
+        self.picker = vtk.vtkPropPicker()
+
         # Central Widget
         self.central_widget = QWidget()
         self.setCentralWidget(self.central_widget)
@@ -162,9 +165,8 @@ class MainWindow(QMainWindow):
 
         # Get the click position
         click_pos = obj.GetEventPosition()
-        picker = vtk.vtkPropPicker()
-        picker.Pick(click_pos[0], click_pos[1], 0, obj.GetRenderWindow().GetRenderers().GetFirstRenderer())
-        world_pos = picker.GetPickPosition()
+        self.picker.Pick(click_pos[0], click_pos[1], 0, obj.GetRenderWindow().GetRenderers().GetFirstRenderer())
+        world_pos = self.picker.GetPickPosition()
 
         print(f"Picked seed at: {world_pos}")
         self.seg_panel.set_seed_point(world_pos)
