@@ -2,23 +2,21 @@ import vtk
 
 class SegmentationTools:
     def __init__(self):
-        pass
+        self.threshold_filter = vtk.vtkImageThreshold()
+        self.threshold_filter.ReplaceInOn()
+        self.threshold_filter.SetInValue(1)  # Mask value
+        self.threshold_filter.ReplaceOutOn()
+        self.threshold_filter.SetOutValue(0) # Background
 
-    @staticmethod
-    def threshold_volume(image_data, lower, upper):
+    def threshold_volume(self, image_data, lower, upper):
         """
         Applies thresholding to vtkImageData.
         Returns a binary mask (vtkImageData).
         """
-        threshold = vtk.vtkImageThreshold()
-        threshold.SetInputData(image_data)
-        threshold.ThresholdBetween(lower, upper)
-        threshold.ReplaceInOn()
-        threshold.SetInValue(1)  # Mask value
-        threshold.ReplaceOutOn()
-        threshold.SetOutValue(0) # Background
-        threshold.Update()
-        return threshold.GetOutput()
+        self.threshold_filter.SetInputData(image_data)
+        self.threshold_filter.ThresholdBetween(lower, upper)
+        self.threshold_filter.Update()
+        return self.threshold_filter.GetOutput()
 
     @staticmethod
     def region_growing(image_data, seed_point, lower, upper):

@@ -9,6 +9,7 @@ class SegmentationPanel(QWidget):
     def __init__(self, main_window):
         super().__init__()
         self.main_window = main_window
+        self.segmentation_tools = SegmentationTools()
         self.init_ui()
         self.current_mask = None
 
@@ -121,7 +122,7 @@ class SegmentationPanel(QWidget):
             lower = self.slider_lower.value()
             upper = self.slider_upper.value()
 
-            mask = SegmentationTools.threshold_volume(
+            mask = self.segmentation_tools.threshold_volume(
                 self.main_window.dicom_handler.image_data, lower, upper
             )
             self.current_mask = mask
