@@ -46,6 +46,9 @@ class MainWindow(QMainWindow):
         # Initialize Viewers (ResliceImageViewers for 2D views)
         self.setup_viewers()
 
+        # Storage for seed picker observers
+        self.seed_picker_tags = {}
+
         # Menu Bar
         self.create_menu_bar()
 
@@ -146,15 +149,18 @@ class MainWindow(QMainWindow):
         if enabled:
             # Add observer to viewers
             for viewer in self.viewers:
-                # Use a specific style or just add observer to interactor
                 interactor = viewer.GetRenderWindow().GetInteractor()
-                self.seed_picker_observer = interactor.AddObserver(
-                    "LeftButtonPressEvent", self.on_seed_pick
-                )
+                if interactor not in self.seed_picker_tags:
+                    tag = interactor.AddObserver(
+                        "LeftButtonPressEvent", self.on_seed_pick
+                    )
+                    self.seed_picker_tags[interactor] = tag
         else:
-            # Remove observer (this is tricky if we don't track the id per viewer)
-            # For prototype, we might just leave it or handle it better
-            pass
+            # Remove observers
+            if hasattr(self, 'seed_picker_tags'):
+                for interactor, tag in list(self.seed_picker_tags.items()):
+                    interactor.RemoveObserver(tag)
+                self.seed_picker_tags.clear()
 
     def on_seed_pick(self, obj, event):
         if not getattr(self, 'seed_picking_enabled', False):
