@@ -19,6 +19,7 @@ class MainWindow(QMainWindow):
 
         # Viewers
         self.viewers = []
+        self.mask_actor = None
 
         # Central Widget
         self.central_widget = QWidget()
@@ -268,8 +269,11 @@ class MainWindow(QMainWindow):
         actor.GetProperty().SetColor(1.0, 0.0, 0.0) # Red
         actor.GetProperty().SetOpacity(0.5)
 
-        # Remove previous mask actors if any (pseudo-code, simplistic)
-        # For now just add
+        # Remove previous mask actors if any
+        if self.mask_actor:
+            self.renderer_3d.RemoveActor(self.mask_actor)
+
+        self.mask_actor = actor
         self.renderer_3d.AddActor(actor)
         self.vtkWidget_3d.GetRenderWindow().Render()
 
