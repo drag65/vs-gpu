@@ -2,10 +2,11 @@ from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QGridLayout, QFileDialog, QDockWidget, QToolBar
 )
 from PyQt6.QtGui import QAction
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QThread
 from vtk.qt.QVTKRenderWindowInteractor import QVTKRenderWindowInteractor
 import vtk
 from src.utils.dicom_handler import DICOMHandler
+from src.utils.workers import MeshGenerationWorker
 from src.ui.segmentation_panel import SegmentationPanel
 
 class MainWindow(QMainWindow):
@@ -274,28 +275,30 @@ class MainWindow(QMainWindow):
         self.vtkWidget_3d.GetRenderWindow().Render()
 
     def generate_mesh_from_mask(self, mask):
-        # Similar to show_mask_3d but maybe we want to keep it separate or process it further
-        # This function generates a high-quality mesh from the mask
-        print("Generating 3D mesh...")
-        mc = vtk.vtkDiscreteMarchingCubes()
-        mc.SetInputData(mask)
-        mc.SetValue(0, 1)
-        mc.Update()
+        # Move mesh generation to background thread
+        print("Starting mesh generation in background...")
 
-        # Smooth the mesh
-        smoother = vtk.vtkWindowedSincPolyDataFilter()
-        smoother.SetInputConnection(mc.GetOutputPort())
-        smoother.SetNumberOfIterations(15)
-        smoother.BoundarySmoothingOff()
-        smoother.FeatureEdgeSmoothingOff()
-        smoother.SetFeatureAngle(120.0)
-        smoother.SetPassBand(0.001)
-        smoother.NonManifoldSmoothingOn()
-        smoother.NormalizeCoordinatesOn()
-        smoother.Update()
+        # Create Thread and Worker
+        self.mesh_thread = QThread()
+        self.mesh_worker = MeshGenerationWorker(mask)
+        self.mesh_worker.moveToThread(self.mesh_thread)
+
+        # Connect signals
+        self.mesh_thread.started.connect(self.mesh_worker.run)
+        self.mesh_worker.finished.connect(self.on_mesh_generated)
+        self.mesh_worker.finished.connect(self.mesh_thread.quit)
+        self.mesh_worker.finished.connect(self.mesh_worker.deleteLater)
+        self.mesh_thread.finished.connect(self.mesh_thread.deleteLater)
+        self.mesh_worker.error.connect(self.on_mesh_error)
+
+        # Start thread
+        self.mesh_thread.start()
+
+    def on_mesh_generated(self, poly_data):
+        print("Mesh generation complete.")
 
         mapper = vtk.vtkPolyDataMapper()
-        mapper.SetInputConnection(smoother.GetOutputPort())
+        mapper.SetInputData(poly_data)
         mapper.ScalarVisibilityOff()
 
         actor = vtk.vtkActor()
@@ -304,3 +307,6 @@ class MainWindow(QMainWindow):
 
         self.renderer_3d.AddActor(actor)
         self.vtkWidget_3d.GetRenderWindow().Render()
+
+    def on_mesh_error(self, message):
+        print(f"Error during mesh generation: {message}")
