@@ -1,9 +1,26 @@
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QLabel, QSlider, QPushButton, QGroupBox, QHBoxLayout
 )
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QThread, QObject, pyqtSignal
 from src.utils.segmentation import SegmentationTools
 import vtk
+
+class ThresholdWorker(QObject):
+    finished = pyqtSignal(object)
+    error = pyqtSignal(str)
+
+    def __init__(self, image_data, lower, upper):
+        super().__init__()
+        self.image_data = image_data
+        self.lower = lower
+        self.upper = upper
+
+    def run(self):
+        try:
+            mask = SegmentationTools.threshold_volume(self.image_data, self.lower, self.upper)
+            self.finished.emit(mask)
+        except Exception as e:
+            self.error.emit(str(e))
 
 class SegmentationPanel(QWidget):
     def __init__(self, main_window):
@@ -37,9 +54,9 @@ class SegmentationPanel(QWidget):
         thresh_layout.addWidget(self.lbl_upper)
         thresh_layout.addWidget(self.slider_upper)
 
-        btn_apply = QPushButton("Apply Threshold")
-        btn_apply.clicked.connect(self.apply_threshold)
-        thresh_layout.addWidget(btn_apply)
+        self.btn_apply = QPushButton("Apply Threshold")
+        self.btn_apply.clicked.connect(self.apply_threshold)
+        thresh_layout.addWidget(self.btn_apply)
 
         thresh_group.setLayout(thresh_layout)
         layout.addWidget(thresh_group)
@@ -118,14 +135,42 @@ class SegmentationPanel(QWidget):
 
     def apply_threshold(self):
         if self.main_window.dicom_handler.image_data:
-            lower = self.slider_lower.value()
-            upper = self.slider_upper.value()
+            self.btn_apply.setEnabled(False)
+            self.btn_apply.setText("Processing...")
 
-            mask = SegmentationTools.threshold_volume(
-                self.main_window.dicom_handler.image_data, lower, upper
+            # Create Thread and Worker
+            self.thread = QThread()
+            self.worker = ThresholdWorker(
+                self.main_window.dicom_handler.image_data,
+                self.slider_lower.value(),
+                self.slider_upper.value()
             )
-            self.current_mask = mask
-            self.visualize_mask(mask)
+            self.worker.moveToThread(self.thread)
+
+            # Connect signals
+            self.thread.started.connect(self.worker.run)
+            self.worker.finished.connect(self.on_threshold_finished)
+            self.worker.error.connect(self.on_threshold_error)
+
+            # Cleanup
+            self.worker.finished.connect(self.thread.quit)
+            self.worker.finished.connect(self.worker.deleteLater)
+            self.worker.error.connect(self.thread.quit)
+            self.worker.error.connect(self.worker.deleteLater)
+            self.thread.finished.connect(self.thread.deleteLater)
+
+            self.thread.start()
+
+    def on_threshold_finished(self, mask):
+        self.current_mask = mask
+        self.visualize_mask(mask)
+        self.btn_apply.setEnabled(True)
+        self.btn_apply.setText("Apply Threshold")
+
+    def on_threshold_error(self, error_msg):
+        print(f"Thresholding error: {error_msg}")
+        self.btn_apply.setEnabled(True)
+        self.btn_apply.setText("Apply Threshold")
 
     def visualize_mask(self, mask):
         # Create a red overlay
