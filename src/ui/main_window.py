@@ -2,11 +2,12 @@ from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QGridLayout, QFileDialog, QDockWidget, QToolBar
 )
 from PyQt6.QtGui import QAction
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QThread
 from vtk.qt.QVTKRenderWindowInteractor import QVTKRenderWindowInteractor
 import vtk
 from src.utils.dicom_handler import DICOMHandler
 from src.ui.segmentation_panel import SegmentationPanel
+from src.ui.workers import DICOMLoadWorker
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -196,12 +197,35 @@ class MainWindow(QMainWindow):
     def open_dicom_folder(self):
         folder_path = QFileDialog.getExistingDirectory(self, "Select DICOM Directory")
         if folder_path:
-            try:
-                print(f"Loading DICOM from: {folder_path}")
-                image_data = self.dicom_handler.load_dicom_directory(folder_path)
-                self.update_views(image_data)
-            except Exception as e:
-                print(f"Error loading DICOM: {e}")
+            print(f"Loading DICOM from: {folder_path}")
+
+            # Setup Thread and Worker
+            self.thread = QThread()
+            self.worker = DICOMLoadWorker(folder_path)
+            self.worker.moveToThread(self.thread)
+
+            # Connect signals
+            self.thread.started.connect(self.worker.run)
+            self.worker.finished.connect(self.on_dicom_loaded)
+            self.worker.error.connect(self.on_dicom_load_error)
+
+            # Cleanup
+            self.worker.finished.connect(self.thread.quit)
+            self.worker.finished.connect(self.worker.deleteLater)
+            self.thread.finished.connect(self.thread.deleteLater)
+            self.worker.error.connect(self.thread.quit)
+            self.worker.error.connect(self.worker.deleteLater)
+
+            # Start
+            self.thread.start()
+
+    def on_dicom_loaded(self, handler):
+        self.dicom_handler = handler
+        self.update_views(handler.image_data)
+        print("DICOM Loaded successfully.")
+
+    def on_dicom_load_error(self, error_message):
+        print(f"Error loading DICOM: {error_message}")
 
     def update_views(self, image_data):
         for viewer in self.viewers:
