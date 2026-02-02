@@ -72,24 +72,18 @@ class MainWindow(QMainWindow):
 
     def setup_viewers(self):
         # We use vtkResliceImageViewer for the 3 orthogonal views
-        for i, widget in enumerate([self.vtkWidget_axial, self.vtkWidget_coronal, self.vtkWidget_sagittal]):
+        for widget in [self.vtkWidget_axial, self.vtkWidget_coronal, self.vtkWidget_sagittal]:
             viewer = vtk.vtkResliceImageViewer()
             viewer.SetupInteractor(widget.GetRenderWindow().GetInteractor())
             viewer.SetRenderWindow(widget.GetRenderWindow())
-            viewer.SetSliceOrientation(i)  # 0: XY (Axial), 1: XZ (Coronal), 2: YZ (Sagittal) - Verify mapping
-            # Actually standard mapping: 2: Axial (XY), 1: Coronal (XZ), 0: Sagittal (YZ) usually?
-            # Let's trust VTK constants if available, or just map manually.
-            # vtkResliceImageViewer::SLICE_ORIENTATION_XY = 2
-            # vtkResliceImageViewer::SLICE_ORIENTATION_XZ = 1
-            # vtkResliceImageViewer::SLICE_ORIENTATION_YZ = 0
 
-            # Let's map explicitely:
+            # Map explicitly:
             if widget == self.vtkWidget_axial:
                 viewer.SetSliceOrientationToXY()
             elif widget == self.vtkWidget_sagittal:
-                viewer.SetSliceOrientationToYZ() # Sagittal
+                viewer.SetSliceOrientationToYZ()  # Sagittal
             elif widget == self.vtkWidget_coronal:
-                viewer.SetSliceOrientationToXZ() # Coronal
+                viewer.SetSliceOrientationToXZ()  # Coronal
 
             viewer.GetRenderer().SetBackground(0, 0, 0)
             self.viewers.append(viewer)
